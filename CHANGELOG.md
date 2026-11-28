@@ -1,8 +1,24 @@
 # Changelog
 
-## 1.8.0 — work-in-progress checkpoint
+## 1.9.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
+
+## 1.8.0 — work-in-progress checkpoint
+
+### Added
+- `GET /api/v1/auth/login`: builds the Keycloak authorization-code request URL
+  with PKCE S256 and issues HttpOnly, SameSite=Lax `ts_oidc_state` /
+  `ts_oidc_verifier` cookies. Fails closed with 500 when OIDC settings are unset.
+- `generate_state()` and `build_authorization_url()` helpers in
+  `backend/app/api/auth.py`.
+- `backend/tests/test_auth.py`: 2 tests for the login start (now 20 total).
+
+### Known issues
+- `/api/v1/auth/callback` is not implemented, so the state/verifier cookies are
+  issued but never consumed; `redirect_uri` is omitted until that route exists.
+- Login/logout completion, session cookies, and role-based access remain
+  unimplemented. See STATUS.md.
 
 ## 1.7.0 — work-in-progress checkpoint
 
