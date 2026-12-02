@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     keycloak_client_id: str = ""
     keycloak_client_secret: str = ""
 
+    # Where to send the browser after a successful login.
+    frontend_url: str = "/"
+
     # Pagination defaults
     default_page_size: int = 20
     max_page_size: int = 100
