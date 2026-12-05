@@ -275,3 +275,26 @@ class TestAuthCallback:
         )
         assert resp.status_code == 400
         assert httpx_mock.get_requests() == []
+
+
+class TestAuthLogout:
+    def test_logout_clears_session_cookie(self, client):
+        resp = client.post("/api/v1/auth/logout")
+        assert resp.status_code == 204
+        assert resp.content == b""
+        cleared = [
+            h for h in resp.headers.get_list("set-cookie")
+            if h.startswith(SESSION_COOKIE + "=")
+        ]
+        assert len(cleared) == 1
+        header = cleared[0]
+        assert 'Max-Age=0' in header
+        assert "HttpOnly" in header
+        assert "SameSite=lax" in header
+        assert header.split("=", 1)[1].split(";", 1)[0] == '""'
+
+    def test_logout_is_idempotent(self, client):
+        first = client.post("/api/v1/auth/logout")
+        second = client.post("/api/v1/auth/logout")
+        assert first.status_code == second.status_code == 204
+        assert client.cookies.get(SESSION_COOKIE) is None
