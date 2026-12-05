@@ -9,8 +9,10 @@ live identity provider:
 
 The callback endpoint exchanges the authorization code for tokens at the
 Keycloak token endpoint using the PKCE verifier stored during login, then
-issues an HttpOnly session cookie. Logout and role enforcement are still
-pending; see PLAN.md for the remaining auth-oidc work.
+issues an HttpOnly session cookie. ``POST /auth/logout`` clears that cookie
+so the browser stops presenting a session. Role enforcement and the
+Keycloak end-session redirect are still pending; see PLAN.md for the
+remaining auth-oidc work.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from dataclasses import dataclass
 from urllib.parse import parse_qs, urlencode
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.core.config import settings
@@ -349,4 +351,23 @@ async def auth_callback(
     )
     response.delete_cookie(STATE_COOKIE, path="/api/v1/auth")
     response.delete_cookie(VERIFIER_COOKIE, path="/api/v1/auth")
+    return response
+
+
+@router.post("/auth/logout")
+async def auth_logout() -> Response:
+    """End the browser session by clearing the HttpOnly session cookie.
+
+    Only the local cookie is invalidated; the Keycloak SSO session is left
+    untouched (RP-initiated logout is tracked separately in PLAN.md). The
+    endpoint is idempotent, so repeated or unauthenticated calls succeed.
+    """
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.delete_cookie(
+        SESSION_COOKIE,
+        httponly=True,
+        samesite="lax",
+        secure=not settings.debug,
+        path="/",
+    )
     return response
